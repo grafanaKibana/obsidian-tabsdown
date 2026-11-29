@@ -7,15 +7,6 @@ const tokenTags = {
 	code: "code",
 } as const;
 
-export function createElement<K extends keyof HTMLElementTagNameMap>(
-	parent: Node,
-	tag: K,
-): HTMLElementTagNameMap[K] {
-	const element = (parent.ownerDocument ?? (parent as Document)).createElement(tag);
-	parent.appendChild(element);
-	return element;
-}
-
 export function renderLabel(
 	parent: HTMLElement,
 	tokens: readonly InlineLabelToken[],
@@ -25,7 +16,6 @@ export function renderLabel(
 			parent.append(parent.ownerDocument.createTextNode(token.text));
 			continue;
 		}
-		const element = createElement(parent, tokenTags[token.type]);
-		element.textContent = token.text;
+		parent.createEl(tokenTags[token.type], { text: token.text });
 	}
 }

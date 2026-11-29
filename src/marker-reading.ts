@@ -94,6 +94,10 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 		if (current.disposed) return;
 		const lines = current.source.match(/[^\n]*\n|[^\n]+$/g) ?? [];
 		const candidates = sourceBlocks(current.source).filter((block) => block.syntax === "markers" && block.locator.nestedOffsets.length === 0);
+		// A full preview rerender empties and refills the same section elements without unloading them.
+		for (const render of [...current.renders]) {
+			if (render.host.parentElement !== render.entries[0]?.element) render.dispose();
+		}
 		const sections = [...current.sections.values()].sort((a, b) => a.info.lineStart - b.info.lineStart);
 		const groups: Array<{ entries: Section[]; lineStart: number; lineEnd: number }> = [];
 		for (const candidate of candidates) {

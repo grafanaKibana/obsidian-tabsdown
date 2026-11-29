@@ -1,4 +1,4 @@
-import { createElement, renderLabel } from "./label";
+import { renderLabel } from "./label";
 import { trackPanelHeight, type PanelHeightTracker } from "./panel-height";
 import { inlineLabelText, parseInlineLabel } from "./parser";
 import { trackSeparators } from "./separator";
@@ -191,16 +191,16 @@ export function mountTabs(
 		assignedIds.add(candidate);
 		return candidate;
 	};
-	const root = createElement(container, "div");
+	const root = container.createDiv();
 	root.className = "tabsdown tabsdown--mounted";
 	root.tabIndex = -1;
 
-	const tabList = createElement(root, "div");
+	const tabList = root.createDiv();
 	tabList.className = "tabsdown__tablist";
 	tabList.setAttribute("role", "group");
 	tabList.setAttribute("aria-label", inlineLabelText(groupLabel));
 
-	const panelsEl = createElement(root, "div");
+	const panelsEl = root.createDiv();
 	panelsEl.className = "tabsdown__panels";
 
 	const height: PanelHeightTracker = trackPanelHeight(panelsEl);
@@ -219,20 +219,20 @@ export function mountTabs(
 	for (const tab of options.tabs) mountedPanels.add(tab.panel);
 	const tabs: MountedTab[] = options.tabs.map((tab, index) => {
 		const buttonId = uniqueId(`${mountId}-tab-${index}`);
-		const button = createElement(tabList, "button");
+		const button = tabList.createEl("button");
 		button.type = "button";
 		button.id = buttonId;
 		button.className = "tabsdown__tab";
-		const separator = createElement(button, "span");
+		const separator = button.createSpan();
 		separator.className = "tabsdown__separator";
 		separator.setAttribute("aria-hidden", "true");
 		separator.hidden = true;
-		const content = createElement(button, "span");
+		const content = button.createSpan();
 		content.className = "tabsdown__tab-content";
-		const label = createElement(content, "span");
+		const label = content.createSpan();
 		label.className = "tabsdown__tab-label";
 		renderLabel(label, tabLabels[index] ?? []);
-		const reserve = createElement(content, "span");
+		const reserve = content.createSpan();
 		reserve.className = "tabsdown__tab-reserve";
 		reserve.setAttribute("aria-hidden", "true");
 		renderLabel(reserve, tabLabels[index] ?? []);

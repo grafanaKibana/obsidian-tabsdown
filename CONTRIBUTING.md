@@ -7,15 +7,14 @@ Tabsdown is intentionally small: Markdown remains the source of truth, Obsidian'
 1. Open or select an issue.
 2. Keep the change inside that issue's acceptance criteria.
 3. Do not add private Obsidian APIs, runtime dependencies, plugin-specific adapters, or implicit source changes when switching tabs. Explicit authoring actions must use the snapshot-validated editor/vault write path.
-4. Build Obsidian-only production DOM with Obsidian's `createEl` helpers. Shared Quartz renderer modules and jsdom tests have scoped ESLint exceptions.
-5. Run:
+4. Run:
 
    ```bash
    npm ci
    npm run check
    ```
 
-6. Test the affected behavior in the relevant Obsidian modes and platforms.
+5. Test the affected behavior in the relevant Obsidian modes and platforms.
 
 ## Development
 

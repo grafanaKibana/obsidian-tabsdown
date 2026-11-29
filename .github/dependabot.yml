@@ -15,9 +15,19 @@ updates:
         update-types:
           - version-update:semver-major
     multi-ecosystem-group: all-dependencies
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: github-actions
     directory: /
     patterns:
       - "*"
     multi-ecosystem-group: all-dependencies
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - "*"

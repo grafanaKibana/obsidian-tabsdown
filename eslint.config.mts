@@ -2,6 +2,15 @@ import obsidianmd from "eslint-plugin-obsidianmd";
 import globals from "globals";
 import { defineConfig, globalIgnores } from "eslint/config";
 
+// Build, release, and test tooling. Everything else is plugin code.
+const tooling = [
+	"esbuild.config.mjs",
+	"eslint.config.mts",
+	"scripts/**",
+	"tests/**",
+	"vitest.config.ts",
+];
+
 export default defineConfig(
 	globalIgnores([
 		".product-captures-cache/**",
@@ -33,12 +42,7 @@ export default defineConfig(
 	// https://github.com/obsidianmd/eslint-plugin
 	...obsidianmd.configs.recommended,
 	{
-		files: [
-			"esbuild.config.mjs",
-			"scripts/**/*.mjs",
-			"tests/**/*.ts",
-			"vitest.config.ts",
-		],
+		files: tooling,
 		rules: {
 			"obsidianmd/no-nodejs-modules": "off",
 			"obsidianmd/hardcoded-config-path": "off",
@@ -55,11 +59,9 @@ export default defineConfig(
 			"obsidianmd/prefer-create-el": "off",
 		},
 	},
-	{
-		files: ["src/label.ts", "src/tabs.ts"],
-		rules: {
-			// quartz-tabsdown vendors these modules outside Obsidian, where createEl is absent.
-			"obsidianmd/prefer-create-el": "off",
-		},
-	},
+	// Re-applied last so plugin code always ends on the official rules: Obsidian's
+	// release scanner ignores this file, so no override above may relax them.
+	...obsidianmd.configs.recommended
+		.filter((config) => config.rules)
+		.map((config) => ({ ...config, ignores: tooling })),
 );

@@ -11,7 +11,7 @@ export const editorInfoField = StateField.define<EditorInfo>({
 		return value;
 	},
 });
-Object.assign(window, { createDiv: (options?: { cls?: string }) => {
+Object.assign(window, { activeDocument: document, activeWindow: window, createDiv: (options?: { cls?: string }) => {
 	const element = document.createElement("div");
 	if (options?.cls) element.className = options.cls;
 	return element;
@@ -22,35 +22,46 @@ export class Scope {
 	register(_modifiers: unknown, _key: unknown, _callback: unknown): void {}
 }
 
-Object.defineProperty(Node.prototype, "createEl", {
-	configurable: true,
-	value<K extends keyof HTMLElementTagNameMap>(
-		this: HTMLElement,
-		tag: K,
-		options?: { cls?: string | string[] },
-	): HTMLElementTagNameMap[K] {
-		const element = this.ownerDocument.createElement(tag);
-		if (options?.cls) {
-			const classes =
-				typeof options.cls === "string" ? options.cls.split(" ") : options.cls;
-			element.classList.add(...classes);
-		}
-		this.append(element);
-		return element;
-	},
-});
-Object.defineProperty(HTMLElement.prototype, "empty", {
-	configurable: true,
-	value(this: HTMLElement): void {
-		this.replaceChildren();
-	},
-});
-Object.defineProperty(HTMLElement.prototype, "createDiv", {
-	configurable: true,
-	value(this: HTMLElement, options?: { cls?: string | string[] }): HTMLDivElement {
-		return this.createEl("div", options);
-	},
-});
+/** Obsidian installs its DOM helpers in every window, including pop-outs. */
+export function installDomHelpers(view: typeof window): void {
+	Object.defineProperty(view.Node.prototype, "createEl", {
+		configurable: true,
+		value<K extends keyof HTMLElementTagNameMap>(
+			this: HTMLElement,
+			tag: K,
+			options?: { cls?: string | string[]; text?: string },
+		): HTMLElementTagNameMap[K] {
+			const element = this.ownerDocument.createElement(tag);
+			if (options?.text !== undefined) element.textContent = options.text;
+			if (options?.cls) {
+				const classes =
+					typeof options.cls === "string" ? options.cls.split(" ") : options.cls;
+				element.classList.add(...classes);
+			}
+			this.append(element);
+			return element;
+		},
+	});
+	Object.defineProperty(view.HTMLElement.prototype, "empty", {
+		configurable: true,
+		value(this: HTMLElement): void {
+			this.replaceChildren();
+		},
+	});
+	Object.defineProperty(view.HTMLElement.prototype, "createDiv", {
+		configurable: true,
+		value(this: HTMLElement, options?: { cls?: string | string[] }): HTMLDivElement {
+			return this.createEl("div", options);
+		},
+	});
+	Object.defineProperty(view.HTMLElement.prototype, "createSpan", {
+		configurable: true,
+		value(this: HTMLElement, options?: { cls?: string | string[] }): HTMLSpanElement {
+			return this.createEl("span", options);
+		},
+	});
+}
+installDomHelpers(window);
 
 type RenderFunction = (
 	app: unknown,

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { trackPanelHeight } from "../src/panel-height";
 import { mountTabs, type TabSpec, type TabsController } from "../src/tabs";
+import { installDomHelpers } from "./obsidian.mock";
 import {
 	stubMutationObserver,
 	stubPanelHeights,
@@ -306,6 +307,7 @@ describe("availability", () => {
 		if (!popup) throw new Error("Expected an iframe document.");
 		const popupWindow = popup.defaultView;
 		if (!popupWindow) throw new Error("Expected an iframe window.");
+		installDomHelpers(popupWindow);
 		const setTimer = vi.spyOn(popupWindow, "setTimeout");
 		const clearTimer = vi.spyOn(popupWindow, "clearTimeout");
 		const popupResize = stubResizeObserver(popupWindow);
@@ -1481,5 +1483,6 @@ test("keeps the Quartz-shared modules off the Obsidian runtime", () => {
 		expect(text).not.toMatch(/createEl\b/);
 		for (const match of text.matchAll(/from "\.\/([\w-]+)"/g)) visit(match[1]!);
 	};
-	visit("tabs");
+	// quartz-tabsdown vendors exactly these modules (scripts/check-upstream-parity.mjs).
+	for (const file of ["syntax", "config", "parser"]) visit(file);
 });

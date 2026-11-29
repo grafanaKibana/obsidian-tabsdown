@@ -215,6 +215,7 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 			});
 			if (this.editing) {
 				this.registerDomEvent(button, "dblclick", (event) => {
+					if (!this.editable()) return;
 					event.preventDefault();
 					event.stopPropagation();
 					this.editLabel(button, this.editing!.open(button, () => !this.disposed), index);
@@ -235,7 +236,9 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 						};
 					},
 					available,
-					(element, type, callback) => this.registerDomEvent(element, type, callback),
+					(element, type, callback) => this.registerDomEvent(element, type, (event) => {
+						if (this.editable()) callback(event);
+					}),
 					(menu) => {
 						this.menus.add(menu);
 						menu.onHide(() => this.menus.delete(menu));
@@ -356,6 +359,11 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 		this.draft = undefined;
 	}
 
+	// Reading View is read-only: a file write there leaves Obsidian's cached comment-only sections stale.
+	private editable(): boolean {
+		return !this.containerEl.closest(".markdown-reading-view");
+	}
+
 	private applyNestingClass(): void {
 		this.containerEl.classList.remove(
 			"tabsdown--nested-odd",
@@ -390,7 +398,7 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 		this.deleteDialog?.close();
 		this.deleteDialog = undefined;
 		this.closeLabelEditor();
-		for (const menu of this.menus) menu.close();
+		for (const menu of this.menus) menu.hide();
 		this.menus.clear();
 		this.height?.destroy();
 		this.separators?.destroy();
