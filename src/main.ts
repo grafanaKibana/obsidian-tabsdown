@@ -326,9 +326,10 @@ export default class TabsdownPlugin extends Plugin {
 		registerMarkerEditor(this, (region, element, context, inline) =>
 			renderBlock(region.source, element, context, region.syntax, inline));
 
+		const styleDocument = activeDocument;
 		const refreshStyleSettings = (): boolean => {
 			const stylesLoaded = Array.from(
-				document.head.querySelectorAll("style"),
+				styleDocument.head.querySelectorAll("style"),
 			).some((style) =>
 				style.textContent?.includes("\nname: Tabsdown\nid: tabsdown\n"),
 			);
@@ -342,7 +343,7 @@ export default class TabsdownPlugin extends Plugin {
 			const observer = new MutationObserver(() => {
 				if (refreshStyleSettings()) observer.disconnect();
 			});
-			observer.observe(document.head, { childList: true });
+			observer.observe(styleDocument.head, { childList: true });
 			this.register(() => observer.disconnect());
 		}
 	}

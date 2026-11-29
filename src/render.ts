@@ -398,7 +398,7 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 		this.deleteDialog?.close();
 		this.deleteDialog = undefined;
 		this.closeLabelEditor();
-		for (const menu of this.menus) menu.close();
+		for (const menu of this.menus) menu.hide();
 		this.menus.clear();
 		this.height?.destroy();
 		this.separators?.destroy();

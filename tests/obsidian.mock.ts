@@ -11,7 +11,7 @@ export const editorInfoField = StateField.define<EditorInfo>({
 		return value;
 	},
 });
-Object.assign(window, { createDiv: (options?: { cls?: string }) => {
+Object.assign(window, { activeDocument: document, activeWindow: window, createDiv: (options?: { cls?: string }) => {
 	const element = document.createElement("div");
 	if (options?.cls) element.className = options.cls;
 	return element;
