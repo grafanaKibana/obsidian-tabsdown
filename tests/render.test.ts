@@ -1070,13 +1070,16 @@ test("customizes outer Button corners and keeps the theme default between button
 	expect(columnEnd).toContain("--tabsdown-button-radius-end-end: var(--tabsdown-resolved-radius)");
 
 	const rail = matchingRuleBodies(styles, "personality-rail");
-	expect(rail).toContain("border-radius: var(--tabsdown-resolved-radius)");
+	expect(rail).toContain("border-radius: var(--tabsdown-rail-track-radius)");
 	expect(rail).toContain("border-radius: var(--tabsdown-rail-tab-radius)");
 	expect(matchingRuleBodies(styles, ".tabsdown__tablist--rail > .tabsdown__tab")).toContain(
 		"corner-shape: inherit",
 	);
 	expect(matchingRuleBodies(styles, ".tabsdown__tablist")).toContain(
-		"--tabsdown-rail-tab-radius: max(0px, calc(var(--tabsdown-resolved-radius) - var(--tabsdown-rail-track-padding)))",
+		"--tabsdown-rail-tab-radius: var(--tabsdown-resolved-radius)",
+	);
+	expect(matchingRuleBodies(styles, ".tabsdown__tablist")).toContain(
+		"--tabsdown-rail-track-radius: calc(var(--tabsdown-resolved-radius) + var(--tabsdown-rail-track-padding))",
 	);
 });
 

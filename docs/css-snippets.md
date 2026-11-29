@@ -23,7 +23,7 @@ Open **Settings → Appearance → CSS snippets**, select the folder icon, and c
 
 The background rules above target the **Button** personality. If Style Settings is installed, select **Settings → Style Settings → Tabsdown → Personality → Button** before using them.
 
-`--tabsdown-resolved-radius` directly overrides the effective radius for the outside corners of each Button row and column, and for the Rail track. Rail tab radii are calculated from that radius minus the track padding, clamped at zero. Adjacent Button corners keep the theme's `--radius-s`. Underline and Separator tabs remain square. To use `--tabsdown-radius` instead, select **Custom** for the Style Settings corner radius.
+`--tabsdown-resolved-radius` directly overrides the effective radius for the outside corners of each Button row and column, and for each Rail tab. The Rail track radius is that radius plus the track padding. Adjacent Button corners keep the theme's `--radius-s`. Underline and Separator tabs remain square. To use `--tabsdown-radius` instead, select **Custom** for the Style Settings corner radius.
 
 `--tabsdown-horizontal-padding` accepts CSS lengths such as `px` or `rem`. It is the Default/base value; Compact density derives one-third of it, so `1.5rem` becomes `0.5rem` in Compact.
 
