@@ -2124,6 +2124,24 @@ test("double-click replaces the tab button with a directly editable field", asyn
 	child.unload();
 });
 
+test("Reading View keeps the block read-only and the native context menu", () => {
+	const { child, container, button, save } = editableBlock();
+	const readingView = document.body.appendChild(document.createElement("div"));
+	readingView.className = "markdown-reading-view";
+	readingView.append(container);
+	button.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+	expect(document.querySelector(".tabsdown-label-editor")).toBeNull();
+	const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+	button.dispatchEvent(event);
+	expect(event.defaultPrevented).toBe(false);
+	expect(menuItems).toHaveLength(0);
+	document.body.append(container);
+	openContextMenu(button);
+	expect(menuItems.length).toBeGreaterThan(0);
+	expect(save).not.toHaveBeenCalled();
+	child.unload();
+});
+
 test("editing keeps the input native context menu and restores the original tab", () => {
 	const { child, button } = editableBlock();
 	button.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));

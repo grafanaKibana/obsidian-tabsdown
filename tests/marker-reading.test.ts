@@ -308,6 +308,28 @@ describe("marker Reading View coordination", () => {
 		expect(section.original.hidden).toBe(false);
 	});
 
+	it("renders again when a full preview rerender refills the same section elements", async () => {
+		const f = fixture();
+		const sections = [f.section(0, 1), f.section(2, 3), f.section(4, 5)];
+		for (const section of sections) section.process();
+		await settle();
+		expect(f.renderer).toHaveBeenCalledTimes(1);
+		const refilled = sections.map((section) => {
+			const original = document.createElement("p");
+			original.textContent = "Refilled";
+			section.element.replaceChildren(original);
+			return original;
+		});
+		for (const section of sections) section.process();
+		await settle();
+		expect(f.renderer).toHaveBeenCalledTimes(2);
+		expect(sections[0]!.element.querySelector<HTMLElement>(".tabsdown-marker-reading")?.hidden).toBe(false);
+		expect(refilled.every((original) => original.hidden)).toBe(true);
+		expect(f.container.querySelectorAll(".tabsdown-marker-reading")).toHaveLength(1);
+		f.lifecycle.unload();
+		expect(refilled.every((original) => !original.hidden)).toBe(true);
+	});
+
 	it("ignores synthetic tab panels, widgets, fenced bodies, and incomplete marker layouts", () => {
 		for (const className of ["tabsdown", "tabsdown-marker-widget", "tabsdown-marker-reading"]) {
 			const f = fixture();
