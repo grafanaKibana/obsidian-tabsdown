@@ -7,7 +7,7 @@ Tabsdown is intentionally small: Markdown remains the source of truth, Obsidian'
 1. Open or select an issue.
 2. Keep the change inside that issue's acceptance criteria.
 3. Do not add private Obsidian APIs, runtime dependencies, plugin-specific adapters, or implicit source changes when switching tabs. Explicit authoring actions must use the snapshot-validated editor/vault write path.
-4. Build production DOM with Obsidian's `createEl` helpers. Never relax an `obsidianmd/*` rule for files under `src/`, by config override or inline disable: Obsidian's release scanner applies the official preset and ignores this repository's overrides, and `tests/lint-policy.test.ts` fails when production source diverges from it. Only tests and build scripts have scoped exceptions.
+4. Build plugin DOM with Obsidian's `createEl` helpers. `eslint.config.mts` re-applies the official Obsidian preset last to every file outside its `tooling` list, because Obsidian's release scanner ignores repository overrides; only build, release, and test tooling may have scoped exceptions, and plugin code never takes inline `obsidianmd` disables.
 5. Run:
 
    ```bash
