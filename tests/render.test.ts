@@ -1165,7 +1165,7 @@ test("defaults nested blocks to Flat while keeping Card optional", () => {
 		"--tabsdown-tab-selected-background: var(--background-secondary)",
 		"--tabsdown-tab-selected-color: var(--text-normal)",
 		"--tabsdown-tab-underline-color: var(--text-normal)",
-		"--tabsdown-rail-selected-background: var(--background-primary)",
+		"--tabsdown-rail-selected-background: var(--background-modifier-border)",
 	]) {
 		expect(subtle).toContain(variable);
 		expect(deeper).toContain(variable);
