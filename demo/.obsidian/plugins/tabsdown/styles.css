@@ -1123,7 +1123,7 @@ body.tabsdown-palette-secondary .tabsdown {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 body.tabsdown-alignment-start .tabsdown > .tabsdown__tablist {
@@ -1301,7 +1301,7 @@ body.tabsdown-top-palette-secondary .tabsdown--top {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 body.tabsdown-top-alignment-start .tabsdown--top > .tabsdown__tablist {
@@ -1435,7 +1435,7 @@ body.tabsdown-bottom-palette-secondary .tabsdown--bottom {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 body.tabsdown-bottom-alignment-start .tabsdown--bottom > .tabsdown__tablist {
@@ -1569,7 +1569,7 @@ body.tabsdown-left-palette-secondary .tabsdown--left {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 body.tabsdown-left-alignment-start .tabsdown--left > .tabsdown__tablist {
@@ -1703,7 +1703,7 @@ body.tabsdown-right-palette-secondary .tabsdown--right {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 /* Nested tabs always use the neutral Secondary palette, independently of the
@@ -1719,7 +1719,7 @@ body .tabsdown--nested-even.tabsdown {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 body.tabsdown-right-alignment-start .tabsdown--right > .tabsdown__tablist {
@@ -2100,7 +2100,7 @@ body .tabsdown.tabsdown--palette-secondary {
 	--tabsdown-tab-selected-border: var(--background-modifier-border-hover);
 	--tabsdown-tab-selected-color: var(--text-normal);
 	--tabsdown-tab-underline-color: var(--text-normal);
-	--tabsdown-rail-selected-background: var(--background-primary);
+	--tabsdown-rail-selected-background: var(--background-modifier-border);
 }
 
 /* Repeating the root class keeps authored settings above global and position
