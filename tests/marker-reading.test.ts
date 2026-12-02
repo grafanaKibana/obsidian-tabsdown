@@ -119,7 +119,7 @@ describe("marker Reading View coordination", () => {
 		f.lifecycle.unload();
 	});
 
-	it.each(["source", "range", "removed", "unload"])("does not commit an asynchronous render after %s changes", async (change) => {
+	it.each(["source", "range", "unload"])("does not commit an asynchronous render after %s changes", async (change) => {
 		let finish!: () => void;
 		const f = fixture(block, () => new Promise<void>((resolve) => { finish = resolve; }));
 		const section = f.section(0, 5);
@@ -127,11 +127,79 @@ describe("marker Reading View coordination", () => {
 		expect(section.original.hidden).toBe(false);
 		if (change === "source") f.infos.set(section.element, { text: `${block}\nChanged`, lineStart: 0, lineEnd: 5 });
 		if (change === "range") f.infos.set(section.element, { text: block, lineStart: 1, lineEnd: 5 });
-		if (change === "removed") section.element.remove();
 		if (change === "unload") f.lifecycle.unload();
 		finish(); await settle();
 		expect(section.original.hidden).toBe(false);
 		expect(section.element.querySelector(".tabsdown-marker-reading")).toBeNull();
+		f.lifecycle.unload();
+	});
+
+	it("commits an asynchronous render for a section detached by Reading View virtualization", async () => {
+		let finish!: () => void;
+		const f = fixture(block, (_markdown, element) => {
+			element.appendChild(document.createElement("section")).textContent = "Rendered";
+			return new Promise<void>((resolve) => { finish = resolve; });
+		});
+		const section = f.section(0, 5);
+		section.process();
+		section.element.remove();
+		finish(); await settle();
+		expect(section.original.hidden).toBe(true);
+		expect(section.element.querySelector<HTMLElement>(".tabsdown-marker-reading")?.hidden).toBe(false);
+		f.lifecycle.unload();
+		expect(section.original.hidden).toBe(false);
+	});
+
+	it("leaves a group straddling the virtualization window untouched until its sections agree", async () => {
+		let finish!: () => void;
+		const f = fixture(block, (_markdown, element) => {
+			element.appendChild(document.createElement("section")).textContent = "Rendered";
+			return new Promise<void>((resolve) => { finish = resolve; });
+		});
+		const first = f.section(0, 2);
+		const last = f.section(3, 5);
+		first.process(); last.process();
+		first.element.remove();
+		finish(); await settle();
+		expect(last.original.hidden).toBe(false);
+		expect(first.original.hidden).toBe(false);
+		expect(first.element.querySelector(".tabsdown-marker-reading")).toBeNull();
+		f.lifecycle.unload();
+	});
+
+	it("leaves a wholly virtualized group untouched so a section returning before the panel is not blank", async () => {
+		let finish!: () => void;
+		const f = fixture(block, (_markdown, element) => {
+			element.appendChild(document.createElement("section")).textContent = "Rendered";
+			return new Promise<void>((resolve) => { finish = resolve; });
+		});
+		const first = f.section(0, 2);
+		const last = f.section(3, 5);
+		first.process(); last.process();
+		first.element.remove(); last.element.remove();
+		finish(); await settle();
+		expect(first.original.hidden).toBe(false);
+		expect(last.original.hidden).toBe(false);
+		f.container.append(last.element);
+		expect(last.original.hidden).toBe(false);
+		expect(first.element.querySelector(".tabsdown-marker-reading")).toBeNull();
+		f.lifecycle.unload();
+	});
+
+	it("keeps rendering a group after an edit while part of it is virtualized out", async () => {
+		const f = fixture();
+		const first = f.section(0, 2);
+		const last = f.section(3, 5);
+		first.process(); last.process();
+		await settle();
+		expect(first.element.querySelector(".tabsdown-marker-reading")).not.toBeNull();
+		last.element.remove();
+		const edited = `${block}\n\nTrailing`;
+		f.infos.set(first.element, { text: edited, lineStart: 0, lineEnd: 2 });
+		f.infos.set(last.element, { text: edited, lineStart: 3, lineEnd: 5 });
+		first.process();
+		await settle();
+		expect(first.element.querySelector<HTMLElement>(".tabsdown-marker-reading")?.hidden).toBe(false);
 		f.lifecycle.unload();
 	});
 
