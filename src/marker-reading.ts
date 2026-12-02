@@ -46,8 +46,12 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 
 	function reconcileFootnotes(current: Coordinator, container: HTMLElement): void {
 		const originals = (element: Element) => !element.closest(".tabsdown, .tabsdown-marker-reading");
-		const references = Array.from(container.querySelectorAll<HTMLAnchorElement>(".footnote-ref a[href]"))
-			.filter(originals);
+		// Off-screen sections stay loaded while detached, so searching the container alone would lose sight
+		// of their references and footers and restore definitions a panel still replaces.
+		const roots = [container, ...[...current.sections.keys()].filter((element) => !container.contains(element))];
+		const search = <T extends Element>(selector: string) =>
+			[...new Set(roots.flatMap((root) => Array.from(root.querySelectorAll<T>(selector))))].filter(originals);
+		const references = search<HTMLAnchorElement>(".footnote-ref a[href]");
 		const replacements = new Map<Render, Set<string>>();
 		for (const render of current.renders) {
 			if (render.host.hidden) continue;
@@ -65,7 +69,7 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 			render.markerEntries.some((entry) => entry.element.contains(reference)));
 		const wanted = new Set<HTMLElement>();
 		if (!current.disposed) {
-			for (const footer of Array.from(container.querySelectorAll<HTMLElement>(".footnotes")).filter(originals)) {
+			for (const footer of search<HTMLElement>(".footnotes")) {
 				const entries = Array.from(footer.querySelectorAll<HTMLElement>("li[id]"));
 				for (const entry of entries) {
 					const links = references.filter((reference) => reference.getAttribute("href") === `#${entry.id}`);

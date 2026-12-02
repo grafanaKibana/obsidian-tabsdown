@@ -271,6 +271,35 @@ describe("marker Reading View coordination", () => {
 		f.lifecycle.unload();
 	});
 
+	it.each(["reference", "footer"])("keeps a replaced native footnote hidden while its %s section is virtualized out", async (detach) => {
+		let finish!: () => void;
+		const source = block.replace("First", "First[^1].\n\n[^1]: Definition.");
+		const f = fixture(source, (_markdown, element) => {
+			footnoteReference(element, "fn-1-synthetic", "fn-1-native");
+			footnoteFooter(element, ["fn-1-synthetic"]);
+			return new Promise<void>((resolve) => { finish = resolve; });
+		});
+		const section = f.section(0, 7);
+		footnoteReference(section.original, "fn-1-native");
+		const footer = f.section(8, 8);
+		const footnotes = footnoteFooter(footer.original, ["fn-1-native"]);
+		const entry = footnotes.querySelector("li")!;
+		section.process(); footer.process();
+		finish(); await settle();
+		expect(entry.hidden).toBe(true);
+		const away = detach === "reference" ? section : footer;
+		const driver = detach === "reference" ? footer : section;
+		away.element.remove();
+		driver.process();
+		expect(entry.hidden).toBe(true);
+		expect(footnotes.hidden).toBe(true);
+		f.container.append(away.element);
+		expect(entry.hidden).toBe(true);
+		f.lifecycle.unload();
+		expect(entry.hidden).toBe(false);
+		expect(footnotes.hidden).toBe(false);
+	});
+
 	it("preserves shared outside references and other footer entries, including sections arriving later", async () => {
 		const source = `${block}\n\nOutside[^shared].`;
 		const f = fixture(source, (_markdown, element) => {
