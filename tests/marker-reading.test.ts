@@ -167,6 +167,25 @@ describe("marker Reading View coordination", () => {
 		f.lifecycle.unload();
 	});
 
+	it("leaves a wholly virtualized group untouched so a section returning before the panel is not blank", async () => {
+		let finish!: () => void;
+		const f = fixture(block, (_markdown, element) => {
+			element.appendChild(document.createElement("section")).textContent = "Rendered";
+			return new Promise<void>((resolve) => { finish = resolve; });
+		});
+		const first = f.section(0, 2);
+		const last = f.section(3, 5);
+		first.process(); last.process();
+		first.element.remove(); last.element.remove();
+		finish(); await settle();
+		expect(first.original.hidden).toBe(false);
+		expect(last.original.hidden).toBe(false);
+		f.container.append(last.element);
+		expect(last.original.hidden).toBe(false);
+		expect(first.element.querySelector(".tabsdown-marker-reading")).toBeNull();
+		f.lifecycle.unload();
+	});
+
 	it("keeps rendering a group after an edit while part of it is virtualized out", async () => {
 		const f = fixture();
 		const first = f.section(0, 2);

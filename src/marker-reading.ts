@@ -164,8 +164,10 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 						const children = Array.from(entry.element.childNodes).filter((node) => node !== host);
 						return children.length === nodes.length && children.every((node, index) => node === nodes[index] && node.textContent === content[index]);
 					});
-					// Hiding an attached original behind a panel the window has detached would blank visible content.
-					const shown = container.contains(host) || !original.some(({ entry }) => container.contains(entry.element));
+					// The panel lives in the first section, so hiding originals is only safe while that section is attached:
+					// sections reattach independently, and one returning ahead of the panel would come back blank.
+					// A lone section is exempt because it carries its own panel back.
+					const shown = container.contains(host) || original.length === 1;
 					if (!sameSections || !sameContent || !shown) {
 						render.dispose();
 						// Native async renderers can finish while our Markdown is rendering.
