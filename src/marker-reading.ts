@@ -157,17 +157,20 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 					if (disposed || unloaded || current.disposed || current.source !== source) return;
 					const sameSections = original.every(({ entry, info: expected }) => {
 						const info = entry.context.getSectionInfo(entry.element);
-						return container.contains(entry.element) && current.sections.get(entry.element) === entry && info?.text === source && info.lineStart === expected.lineStart && info.lineEnd === expected.lineEnd;
+						// Reading View detaches off-screen sections while they stay loaded; identity, not attachment, proves they are unchanged.
+						return current.sections.get(entry.element) === entry && info?.text === source && info.lineStart === expected.lineStart && info.lineEnd === expected.lineEnd;
 					});
 					const sameContent = original.every(({ entry, nodes, content }) => {
 						const children = Array.from(entry.element.childNodes).filter((node) => node !== host);
 						return children.length === nodes.length && children.every((node, index) => node === nodes[index] && node.textContent === content[index]);
 					});
-					if (!sameSections || !sameContent) {
+					// Hiding an attached original behind a panel the window has detached would blank visible content.
+					const shown = container.contains(host) || !original.some(({ entry }) => container.contains(entry.element));
+					if (!sameSections || !sameContent || !shown) {
 						render.dispose();
 						// Native async renderers can finish while our Markdown is rendering.
 						// Retry their new DOM only while the source and section identities agree.
-						if (sameSections) reconcile(current, container);
+						if (sameSections && shown) reconcile(current, container);
 						return;
 					}
 					for (const { nodes } of original) {
@@ -243,7 +246,7 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 			coordinator.source = info.text;
 			for (const [node, entry] of coordinator.sections) {
 				const updated = entry.context.getSectionInfo(node);
-				if (!container.contains(node) || updated?.text !== info.text) coordinator.sections.delete(node);
+				if (updated?.text !== info.text) coordinator.sections.delete(node);
 				else entry.info = updated;
 			}
 		}
