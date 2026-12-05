@@ -160,6 +160,10 @@ export class TFile {
 	constructor(public path: string) {}
 }
 
+export function getFrontMatterInfo(content: string): { contentStart: number } {
+	return { contentStart: /^---\n[\s\S]*?\n---(?:\n|$)/.exec(content)?.[0].length ?? 0 };
+}
+
 export const noticeMock = vi.fn();
 export class Notice {
 	constructor(message: string) {
