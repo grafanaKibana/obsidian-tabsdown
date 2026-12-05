@@ -31,6 +31,7 @@ interface PanelState {
 	generation?: number;
 	epoch: number;
 	status: "unrendered" | "rendering" | "rendered" | "error";
+	rendering?: Promise<void>;
 }
 
 export interface BlockEditing {
@@ -53,6 +54,21 @@ export interface TabRenderHooks {
 }
 
 let nextBlockId = 0;
+
+/** Obsidian's PDF export renders the whole note into this container. */
+export const PRINT_ROOT = ".print > .markdown-preview-view";
+
+function printHeadingLevel(element: HTMLElement): number {
+	let level = 1;
+	const headings = element.closest(PRINT_ROOT)?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? [];
+	for (const heading of Array.from(headings)) {
+		if (!(heading.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+		// An earlier layout's headings rank its own tabs, not the outline this layout sits in.
+		if (heading.closest(".tabsdown")?.contains(element) === false) continue;
+		level = Number(heading.tagName.slice(1));
+	}
+	return Math.min(level + 1, 6);
+}
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
 	parent: HTMLElement,
@@ -98,6 +114,7 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 	private selectedIndex = 0;
 	private focusIndex = 0;
 	private disposed = false;
+	private printing = false;
 	private labelEditor?: TabLabelEditor;
 	private draft?: HTMLElement;
 	private deleteDialog?: DeleteTabModal;
@@ -137,6 +154,9 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 	onload(): void {
 		this.containerEl.replaceChildren();
 		this.containerEl.classList.add("tabsdown");
+		this.printing = this.containerEl.closest(PRINT_ROOT) !== null;
+		if (this.printing) this.containerEl.classList.add("tabsdown--print");
+		const headingLevel = this.printing ? printHeadingLevel(this.containerEl) : 0;
 		this.applyNestingClass();
 		if (this.configuration.some((value) => value === "one" || value === "multi")) {
 			this.containerEl.classList.add("tabsdown--inline-overflow");
@@ -159,10 +179,12 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 
 		const panels = createElement(this.containerEl, "div", "tabsdown__panels");
 		this.panelsEl = panels;
-		this.height = trackPanelHeight(
-			panels,
-			() => this.panels[this.selectedIndex]?.status === "rendering",
-		);
+		if (!this.printing) {
+			this.height = trackPanelHeight(
+				panels,
+				() => this.panels[this.selectedIndex]?.status === "rendering",
+			);
+		}
 
 		this.tabs.forEach((tab, index) => {
 			const tabId = `${this.blockId}-tab-${index}`;
@@ -189,6 +211,10 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 			button.setAttribute("role", "tab");
 			button.setAttribute("aria-controls", panelId);
 
+			if (headingLevel) {
+				const tag = `h${headingLevel}` as "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
+				renderLabel(createElement(panels, tag, "tabsdown__print-heading"), labelTokens);
+			}
 			const panel = createElement(panels, "div", "tabsdown__panel");
 			panel.id = panelId;
 			panel.setAttribute("role", "tabpanel");
@@ -251,6 +277,13 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 		this.separators = trackSeparators(tabList, () => Array.from(tabList.children)
 			.filter((element): element is HTMLElement => element.classList.contains("tabsdown__tab")));
 		this.updateState();
+		if (this.printing) {
+			this.tabs.forEach((_, index) => this.ensureRendered(index));
+			void Promise.all(this.panels.map((panel) => panel.rendering ?? Promise.resolve())).then(() => {
+				this.resolveReady(this.panels.every((panel) => panel.status === "rendered"));
+			});
+			return;
+		}
 		const restorePendingFocus = (): boolean => {
 			const pending = this.editing?.pendingFocus?.();
 			if (!pending || !this.focusTab(pending.focusIndex, pending.selectedIndex)) return false;
@@ -467,7 +500,7 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 			);
 		});
 		this.panels.forEach((panel, index) => {
-			panel.panelEl.hidden = index !== this.selectedIndex;
+			panel.panelEl.hidden = !this.printing && index !== this.selectedIndex;
 		});
 	}
 
@@ -519,13 +552,13 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 			this.sourcePath,
 			component,
 		);
-		void rendering
+		state.rendering = rendering
 			.then(() => {
 				if (this.disposed || state.epoch !== epoch) {
 					return;
 				}
 				state.status = "rendered";
-				this.resolveReady(true);
+				if (!this.printing) this.resolveReady(true);
 				this.height?.refresh();
 			})
 			.catch((error: unknown) => {
@@ -542,7 +575,7 @@ export class TabBlockRenderChild extends MarkdownRenderChild {
 				message.textContent = `This tab could not be rendered: ${errorMessage(error)}`;
 				attemptEl.append(message);
 				state.status = "error";
-				this.resolveReady(false);
+				if (!this.printing) this.resolveReady(false);
 				this.height?.refresh();
 			});
 	}

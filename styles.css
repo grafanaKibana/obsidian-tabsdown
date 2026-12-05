@@ -2714,3 +2714,20 @@ body .tabsdown.tabsdown.tabsdown.tabsdown.tabsdown.tabsdown > .tabsdown__tablist
 		}
 	}
 }
+
+/* PDF export: every tab is laid out in order under a heading of its own. */
+.tabsdown.tabsdown--print {
+	display: block;
+}
+
+.tabsdown--print > .tabsdown__tablist {
+	display: none;
+}
+
+.tabsdown__print-heading {
+	break-after: avoid;
+}
+
+.tabsdown--print > .tabsdown__panels > .tabsdown__panel {
+	animation: none;
+}

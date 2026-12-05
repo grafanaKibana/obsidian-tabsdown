@@ -15,6 +15,7 @@ import { parseTabs } from "./parser";
 import {
 	TabBlockRenderChild,
 	type BlockEditing,
+	PRINT_ROOT,
 	renderTabsDiagnostic,
 } from "./render";
 import {
@@ -320,7 +321,9 @@ export default class TabsdownPlugin extends Plugin {
 			return child;
 		};
 		this.registerMarkdownCodeBlockProcessor("tabsdown", (source, element, context) => {
-			renderBlock(source, element, context);
+			const child = renderBlock(source, element, context);
+			// The PDF export waits for returned promises before it prints.
+			return child && element.closest(PRINT_ROOT) ? child.ready.then(() => undefined) : undefined;
 		});
 		registerMarkerReading(this, renderFragment);
 		registerMarkerEditor(this, (region, element, context, inline) =>

@@ -2282,3 +2282,80 @@ test("unloading during label session preparation prevents writes and removes inp
 	expect(save).not.toHaveBeenCalled();
 	expect(document.querySelector(".tabsdown-label-editor")).toBeNull();
 });
+
+describe("PDF export", () => {
+	function printRoot(): HTMLElement {
+		const print = document.body.appendChild(document.createElement("div"));
+		print.className = "print";
+		const root = print.appendChild(document.createElement("div"));
+		root.className = "markdown-preview-view markdown-rendered";
+		return root;
+	}
+
+	function printChild(container: HTMLElement): TabBlockRenderChild {
+		const child = new TabBlockRenderChild({} as App, container, "Folder/Note.md", tabs, [], () => 0);
+		child.load();
+		return child;
+	}
+
+	test("renders every tab under a heading one level below the preceding one", async () => {
+		const root = printRoot();
+		root.createEl("h1", { text: "Note" });
+		root.createDiv().createEl("h2", { text: "Section" });
+		const container = root.createDiv();
+		const child = printChild(container);
+
+		await expect(child.ready).resolves.toBe(true);
+		expect(container.classList).toContain("tabsdown--print");
+		const panels = Array.from(container.querySelectorAll<HTMLElement>(".tabsdown__panel"));
+		expect(panels.map((panel) => panel.hidden)).toEqual([false, false, false]);
+		expect(panels.map((panel) => panel.textContent)).toEqual(["First", "Second", "Third"]);
+		const headings = Array.from(container.querySelectorAll(".tabsdown__print-heading"));
+		expect(headings.map((heading) => heading.tagName)).toEqual(["H3", "H3", "H3"]);
+		expect(headings.map((heading) => heading.textContent)).toEqual(["One", "Two", "<img src=x onerror=alert(1)>"]);
+		expect(headings[1]?.nextElementSibling).toBe(panels[1]);
+	});
+
+	test("ignores headings inside an earlier layout and nests inside a parent tab", async () => {
+		const root = printRoot();
+		root.createEl("h1", { text: "Note" });
+		const earlier = root.createDiv({ cls: "tabsdown" });
+		earlier.createEl("h4", { text: "Earlier tab" });
+		const outer = root.createDiv();
+		const parent = printChild(outer);
+		await parent.ready;
+		expect(outer.querySelector(".tabsdown__print-heading")?.tagName).toBe("H2");
+
+		const nested = outer.querySelectorAll(".tabsdown__panel")[1]!.createDiv();
+		printChild(nested);
+		expect(nested.querySelector(".tabsdown__print-heading")?.tagName).toBe("H3");
+	});
+
+	test("waits for every panel before it reports ready", async () => {
+		const pending: Array<() => void> = [];
+		renderMock.mockImplementation((_app, markdown, element) => new Promise<void>((done) => {
+			pending.push(() => { element.textContent = markdown; done(); });
+		}));
+		const child = printChild(printRoot().createDiv());
+		let ready = false;
+		void child.ready.then(() => { ready = true; });
+
+		expect(pending).toHaveLength(3);
+		pending[0]!();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(ready).toBe(false);
+		pending[1]!();
+		pending[2]!();
+		await child.ready;
+		expect(ready).toBe(true);
+	});
+
+	test("keeps tabs interactive outside the export", () => {
+		const { container } = setup();
+		expect(container.classList).not.toContain("tabsdown--print");
+		expect(container.querySelector(".tabsdown__print-heading")).toBeNull();
+		expect(Array.from(container.querySelectorAll<HTMLElement>(".tabsdown__panel"), (panel) => panel.hidden))
+			.toEqual([false, true, true]);
+	});
+});

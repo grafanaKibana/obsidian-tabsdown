@@ -62,6 +62,8 @@ Labels support bold, italic, strikethrough, inline code, and bundled Lucide icon
 
 Bodies can contain embeds, queries, callouts, math, Mermaid, and compatible plugin blocks rendered by Obsidian. Nested layouts keep their own labels, settings, and active tabs. Marker and fenced layouts can nest inside each other.
 
+**Export to PDF** prints every tab in order, each under its label as a heading one level below the heading above the layout.
+
 For a fenced layout, use:
 
 ````markdown

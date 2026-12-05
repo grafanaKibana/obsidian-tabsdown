@@ -1,4 +1,4 @@
-import { Component, MarkdownRenderChild, type MarkdownPostProcessorContext, type MarkdownSectionInformation, type Plugin } from "obsidian";
+import { Component, MarkdownRenderChild, TFile, type MarkdownPostProcessorContext, type MarkdownSectionInformation, type Plugin } from "obsidian";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerMarkerReading, type MarkerMarkdownRenderer } from "../src/marker-reading";
 
@@ -460,5 +460,67 @@ describe("marker Reading View coordination", () => {
 		expect(text.parentElement).toBe(section.element);
 		expect(section.element.childNodes).toHaveLength(2);
 		f.lifecycle.unload();
+	});
+});
+
+describe("PDF export", () => {
+	function printFixture(source: string) {
+		const lifecycle = new Component();
+		lifecycle.load();
+		let processor: (element: HTMLElement, context: MarkdownPostProcessorContext) => Promise<void> | void = () => {};
+		const plugin = Object.assign(lifecycle, {
+			app: { vault: {
+				getAbstractFileByPath: (path: string) => Object.assign(new TFile(), { path }),
+				cachedRead: () => Promise.resolve(source),
+			} },
+			registerMarkdownPostProcessor(callback: typeof processor) { processor = callback; },
+		});
+		const renderer = vi.fn<MarkerMarkdownRenderer>((_markdown, element) => {
+			element.appendChild(document.createElement("section")).textContent = "Rendered";
+			return Promise.resolve();
+		});
+		registerMarkerReading(plugin as unknown as Plugin, renderer);
+		const print = document.body.appendChild(document.createElement("div"));
+		print.className = "print";
+		const root = print.appendChild(document.createElement("div"));
+		root.className = "markdown-preview-view";
+		root.appendChild(document.createElement("h1")).textContent = "Note";
+		root.appendChild(document.createElement("div")).textContent = "First";
+		const context: MarkdownPostProcessorContext = {
+			docId: "print", sourcePath: "note.md", frontmatter: undefined,
+			addChild: (child) => { lifecycle.addChild(child); },
+			getSectionInfo: () => null,
+		};
+		return { root, renderer, process: () => processor(root, context) };
+	}
+
+	it("rebuilds the note body from source so marker layouts keep their labels", async () => {
+		const { root, renderer, process } = printFixture(`---\ntags: [a]\n---\nIntro\n\n${block}`);
+		await process();
+
+		expect(renderer).toHaveBeenCalledOnce();
+		expect(renderer.mock.calls[0]![0]).toBe(`Intro\n\n${block}`);
+		expect(Array.from(root.children, (child) => child.tagName)).toEqual(["H1", "DIV"]);
+		expect(root.lastElementChild?.className).toBe("tabsdown-marker-reading");
+		expect(root.textContent).toBe("NoteRendered");
+	});
+
+	it("leaves a note without marker layouts untouched", async () => {
+		const { root, renderer, process } = printFixture("Plain note");
+		await process();
+
+		expect(renderer).not.toHaveBeenCalled();
+		expect(root.textContent).toBe("NoteFirst");
+	});
+
+	it("restores the original body when the rebuild fails", async () => {
+		const { root, renderer, process } = printFixture(block);
+		renderer.mockRejectedValueOnce(new Error("boom"));
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		await process();
+
+		expect(root.textContent).toBe("NoteFirst");
+		expect(root.querySelector(".tabsdown-marker-reading")).toBeNull();
+		error.mockRestore();
 	});
 });

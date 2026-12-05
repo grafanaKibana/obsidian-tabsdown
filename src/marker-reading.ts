@@ -1,4 +1,5 @@
-import { MarkdownRenderChild, type Component, type MarkdownPostProcessorContext, type MarkdownSectionInformation, type Plugin } from "obsidian";
+import { getFrontMatterInfo, MarkdownRenderChild, TFile, type Component, type MarkdownPostProcessorContext, type MarkdownSectionInformation, type Plugin } from "obsidian";
+import { PRINT_ROOT } from "./render";
 import { sourceBlocks } from "./source";
 
 export type MarkerMarkdownRenderer = (
@@ -280,7 +281,31 @@ export function registerMarkerReading(plugin: Plugin, renderMarkdown: MarkerMark
 		}
 		reconcile(coordinator, container);
 	}
-	plugin.registerMarkdownPostProcessor(processSection);
+	/** The PDF export has no section lines, so its marker layouts are rebuilt from the note's source. */
+	async function processPrint(root: HTMLElement, context: MarkdownPostProcessorContext): Promise<void> {
+		const file = plugin.app.vault.getAbstractFileByPath(context.sourcePath);
+		if (!(file instanceof TFile)) return;
+		const text = await plugin.app.vault.cachedRead(file);
+		const markdown = text.slice(getFrontMatterInfo(text).contentStart);
+		if (unloaded || !sourceBlocks(markdown).some((block) => block.syntax === "markers" && block.locator.nestedOffsets.length === 0)) return;
+		// Each rendered section is a div wrapper or a bare rule; the optional note title is a direct h1.
+		const sections = Array.from(root.childNodes).filter((node) => node.nodeName === "DIV" || node.nodeName === "HR");
+		for (const node of sections) node.remove();
+		const host = root.createDiv({ cls: "tabsdown-marker-reading" });
+		const owner = new MarkdownRenderChild(host);
+		context.addChild(owner);
+		try {
+			await renderMarkdown(markdown, host, context, owner);
+		} catch (error) {
+			owner.unload();
+			host.replaceWith(...sections);
+			console.error(`Tabsdown failed to render marker tabs for PDF export in ${context.sourcePath}.`, error);
+		}
+	}
+	plugin.registerMarkdownPostProcessor((element, context) =>
+		element.matches(PRINT_ROOT) && !context.getSectionInfo(element)
+			? processPrint(element, context)
+			: processSection(element, context));
 }
 
 function entryTextWrapper(node: Node): HTMLElement {
